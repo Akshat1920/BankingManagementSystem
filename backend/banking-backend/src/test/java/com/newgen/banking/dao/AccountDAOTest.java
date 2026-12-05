@@ -2,9 +2,14 @@
 package com.newgen.banking.dao;
 
 import com.newgen.banking.model.Account;
+import com.newgen.banking.util.DBConnection;
+
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -23,12 +28,59 @@ class AccountDAOTest {
         assertEquals(1, account.getCustomerId());
         assertEquals(
                 0,
-                new BigDecimal("10000.00").compareTo(account.getBalance())
-        );
+                new BigDecimal("10000.00").compareTo(account.getBalance()));
         assertEquals("ACTIVE", account.getAccountStatus());
 
         System.out.println("Account retrieved successfully!");
         System.out.println("Account ID: " + account.getAccountId());
         System.out.println("Balance: " + account.getBalance());
+    }
+
+    @Test
+    void testUpdateBalanceAndRollback() throws Exception {
+
+        AccountDAO accountDAO = new AccountDAO(); 
+
+        BigDecimal originalBalance = accountDAO.findByAccountId("ACC1001").getBalance();
+
+        try (Connection connection = DBConnection.getConnection()) {
+
+            connection.setAutoCommit(false);
+
+            try {
+                boolean updated = accountDAO.updateBalance(
+                        connection,
+                        "ACC1001",
+                        new BigDecimal("500.00"));
+
+                assertTrue(updated);
+
+                String sql = "SELECT balance FROM account WHERE account_id = ?";
+
+                try (PreparedStatement statement = connection.prepareStatement(sql)) {
+
+                    statement.setString(1, "ACC1001");
+
+                    try (ResultSet resultSet = statement.executeQuery()) {
+
+                        resultSet.next();
+
+                        BigDecimal updatedBalance = resultSet.getBigDecimal("balance");
+
+                        assertTrue(
+                                updatedBalance.compareTo(
+                                        originalBalance.add(
+                                                new BigDecimal("500.00"))) == 0);
+                    }
+                }
+
+            } finally {
+                connection.rollback();
+            }
+        }
+
+        BigDecimal finalBalance = accountDAO.findByAccountId("ACC1001").getBalance();
+
+        assertTrue(finalBalance.compareTo(originalBalance) == 0);
     }
 }

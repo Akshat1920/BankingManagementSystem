@@ -12,7 +12,17 @@ import java.sql.Timestamp;
 
 public class TransactionDAO {
 
+    
     public void save(Transaction transaction) throws SQLException {
+
+        try (Connection connection = DBConnection.getConnection()) {
+            save(connection, transaction);
+        }
+    }
+
+    public void save(
+            Connection connection,
+            Transaction transaction) throws SQLException {
 
         String sql = """
                 INSERT INTO bank_transaction
@@ -22,9 +32,7 @@ public class TransactionDAO {
                 VALUES (?, ?, ?, ?, ?, ?, ?)
                 """;
 
-        try (Connection connection = DBConnection.getConnection();
-             PreparedStatement statement =
-                     connection.prepareStatement(sql)) {
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
 
             statement.setString(1, transaction.getTransactionId());
             statement.setString(2, transaction.getTransactionType());
@@ -47,8 +55,7 @@ public class TransactionDAO {
                 """;
 
         try (Connection connection = DBConnection.getConnection();
-             PreparedStatement statement =
-                     connection.prepareStatement(sql)) {
+                PreparedStatement statement = connection.prepareStatement(sql)) {
 
             statement.setString(1, transactionId);
 
@@ -56,8 +63,7 @@ public class TransactionDAO {
 
                 if (resultSet.next()) {
 
-                    Timestamp timestamp =
-                            resultSet.getTimestamp("created_at");
+                    Timestamp timestamp = resultSet.getTimestamp("created_at");
 
                     return new Transaction(
                             resultSet.getString("transaction_id"),
@@ -67,8 +73,7 @@ public class TransactionDAO {
                             resultSet.getString("destination_account_id"),
                             resultSet.getString("transaction_status"),
                             resultSet.getString("description"),
-                            timestamp.toLocalDateTime()
-                    );
+                            timestamp.toLocalDateTime());
                 }
             }
         }
