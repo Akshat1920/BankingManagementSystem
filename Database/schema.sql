@@ -1,9 +1,17 @@
 -- 1. CUSTOMER TABLE
+
+
 CREATE TABLE customer (
     customer_id INT AUTO_INCREMENT PRIMARY KEY,
     name VARCHAR(100) NOT NULL,
     email VARCHAR(100) UNIQUE NOT NULL,
     phone VARCHAR(15),
+
+    -- Authentication columns
+    password_hash VARCHAR(255) NULL,
+    role ENUM('CUSTOMER', 'ADMIN') NOT NULL DEFAULT 'CUSTOMER',
+    is_active BOOLEAN NOT NULL DEFAULT TRUE,
+
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;
 
@@ -98,3 +106,6 @@ CREATE TABLE failed_transaction (
     UNIQUE KEY uq_failed_transaction (transaction_id),
     INDEX idx_failure_category (error_category)
 ) ENGINE=InnoDB;
+
+
+
