@@ -38,7 +38,7 @@ public class AccountDAO {
         return null;
     }
 
-    //Deposit Balance to bank account
+    // Deposit Balance to bank account
     public boolean updateBalance(
             Connection connection,
             String accountId,
@@ -86,6 +86,38 @@ public class AccountDAO {
 
             return rowsUpdated == 1;
         }
+    }
+
+
+    //transfer locking
+    public Account findByAccountIdForUpdate(
+            Connection connection,
+            String accountId) throws SQLException {
+
+        String sql = """
+                SELECT *
+                FROM account
+                WHERE account_id = ?
+                FOR UPDATE
+                """;
+
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+
+            statement.setString(1, accountId);
+
+            try (ResultSet resultSet = statement.executeQuery()) {
+
+                if (resultSet.next()) {
+                    return new Account(
+                            resultSet.getString("account_id"),
+                            resultSet.getInt("customer_id"),
+                            resultSet.getBigDecimal("balance"),
+                            resultSet.getString("account_status"));
+                }
+            }
+        }
+
+        return null;
     }
 
 }
