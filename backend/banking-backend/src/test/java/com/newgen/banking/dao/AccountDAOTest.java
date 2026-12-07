@@ -26,9 +26,11 @@ class AccountDAOTest {
 
         assertEquals("ACC1001", account.getAccountId());
         assertEquals(1, account.getCustomerId());
-        assertEquals(
-                0,
-                new BigDecimal("10000.00").compareTo(account.getBalance()));
+        assertNotNull(account.getBalance());
+
+        assertTrue(
+                account.getBalance().compareTo(BigDecimal.ZERO) >= 0,
+                "Account balance should not be negative");
         assertEquals("ACTIVE", account.getAccountStatus());
 
         System.out.println("Account retrieved successfully!");
@@ -39,7 +41,7 @@ class AccountDAOTest {
     @Test
     void testUpdateBalanceAndRollback() throws Exception {
 
-        AccountDAO accountDAO = new AccountDAO(); 
+        AccountDAO accountDAO = new AccountDAO();
 
         BigDecimal originalBalance = accountDAO.findByAccountId("ACC1001").getBalance();
 

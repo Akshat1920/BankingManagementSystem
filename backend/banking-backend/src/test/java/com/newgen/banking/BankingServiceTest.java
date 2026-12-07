@@ -28,8 +28,8 @@ class BankingServiceTest {
         BigDecimal originalBalance;
 
         try (Connection connection = DBConnection.getConnection();
-             PreparedStatement statement = connection.prepareStatement(
-                     "SELECT balance FROM account WHERE account_id = ?")) {
+                PreparedStatement statement = connection.prepareStatement(
+                        "SELECT balance FROM account WHERE account_id = ?")) {
 
             statement.setString(1, accountId);
 
@@ -44,24 +44,21 @@ class BankingServiceTest {
         try {
             transaction = bankingService.deposit(
                     accountId,
-                    depositAmount
-            );
+                    depositAmount);
 
             assertNotNull(transaction);
 
             assertEquals(
                     "DEPOSIT",
-                    transaction.getTransactionType()
-            );
+                    transaction.getTransactionType());
 
             assertEquals(
                     "SUCCESS",
-                    transaction.getTransactionStatus()
-            );
+                    transaction.getTransactionStatus());
 
             try (Connection connection = DBConnection.getConnection();
-                 PreparedStatement statement = connection.prepareStatement(
-                         "SELECT balance FROM account WHERE account_id = ?")) {
+                    PreparedStatement statement = connection.prepareStatement(
+                            "SELECT balance FROM account WHERE account_id = ?")) {
 
                 statement.setString(1, accountId);
 
@@ -69,14 +66,12 @@ class BankingServiceTest {
 
                     resultSet.next();
 
-                    BigDecimal actualBalance =
-                            resultSet.getBigDecimal("balance");
+                    BigDecimal actualBalance = resultSet.getBigDecimal("balance");
 
                     assertEquals(
                             0,
                             originalBalance.add(depositAmount)
-                                    .compareTo(actualBalance)
-                    );
+                                    .compareTo(actualBalance));
                 }
             }
 
@@ -88,20 +83,31 @@ class BankingServiceTest {
 
                     connection.setAutoCommit(false);
 
-                    try (PreparedStatement update = connection.prepareStatement(
-                            "UPDATE account SET balance = balance - ? WHERE account_id = ?");
+                    try (
+                            PreparedStatement update = connection.prepareStatement(
+                                    "UPDATE account SET balance = balance - ? WHERE account_id = ?");
 
-                         PreparedStatement delete = connection.prepareStatement(
-                            "DELETE FROM bank_transaction WHERE transaction_id = ?")) {
+                            PreparedStatement deleteAudit = connection.prepareStatement(
+                                    "DELETE FROM transaction_audit WHERE transaction_id = ?");
 
+                            PreparedStatement deleteTransaction = connection.prepareStatement(
+                                    "DELETE FROM bank_transaction WHERE transaction_id = ?")) {
+
+                        // Restore the original account balance
                         update.setBigDecimal(1, depositAmount);
                         update.setString(2, accountId);
                         update.executeUpdate();
 
-                        delete.setString(1, transaction.getTransactionId());
-                        delete.executeUpdate();
+                        // Delete audit record first
+                        deleteAudit.setString(1, transaction.getTransactionId());
+                        deleteAudit.executeUpdate();
+
+                        // Then delete the transaction record
+                        deleteTransaction.setString(1, transaction.getTransactionId());
+                        deleteTransaction.executeUpdate();
 
                         connection.commit();
+
                     } catch (Exception e) {
                         connection.rollback();
                         throw e;
